@@ -83,16 +83,22 @@ public class V2RayProfileListFragment extends Fragment
             );
 
     private final BroadcastReceiver receiver = new BroadcastReceiver()
+{
+    @Override
+    public void onReceive(Context context, Intent intent)
     {
-        @Override
-        public void onReceive(Context context, Intent intent)
+        if (adapter != null)
         {
-            if (adapter != null)
-            {
-                adapter.notifyDataSetChanged();
-            }
+            adapter.notifyDataSetChanged();
         }
-    };
+        boolean running = intent.getBooleanExtra(SingBoxVpnService.EXTRA_RUNNING, false);
+        String error = intent.getStringExtra(SingBoxVpnService.EXTRA_ERROR);
+        if (!running && error != null && !error.trim().isEmpty())
+        {
+            Toast.makeText(context, error, Toast.LENGTH_LONG).show();
+        }
+    }
+};
     private final BroadcastReceiver profilesChangedReceiver = new BroadcastReceiver()
     {
         @Override
