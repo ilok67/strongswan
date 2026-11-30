@@ -394,7 +394,7 @@
     <string name="about_footer">متن‌باز · GNU GPL</string>
 
     <string name="changelog_title">تغییرات جدید</string>
-    <string name="changelog_body">• از منو قسمت راهنمایی خصوصا گرفتن سرور رو خوب مطالعه کن</string>
+    <string name="changelog_body">• اگه رو گوشیت پروفایل های سینگ باکس کلا وصل نمیشدن الان تست کن اول پینگ بگیر بعد متصل شو به چنتای اولی  </string>
     <string name="changelog_ok">متوجه شدم</string>
 
 </resources>
