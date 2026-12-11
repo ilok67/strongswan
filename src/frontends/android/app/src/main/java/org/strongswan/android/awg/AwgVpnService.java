@@ -51,6 +51,9 @@ public class AwgVpnService extends VpnService
 	private Handler handler;
 	private int handle = -1;
 	private long connectedAt;
+	private String session;
+	private String profileJson;
+	private volatile long expiresAt;
 	private volatile int generation;
 	private volatile boolean foreground;
 
@@ -62,6 +65,12 @@ public class AwgVpnService extends VpnService
 			if (!AwgState.running)
 			{
 				return;
+			}
+			if (expiresAt > 0 && System.currentTimeMillis() >= expiresAt - 60000)
+			{
+				expiresAt = 0;
+				final int gen = ++generation;
+				new Thread(() -> startTunnel(profileJson, gen)).start();
 			}
 			PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
 			if (pm == null || pm.isInteractive())
@@ -318,11 +327,21 @@ public class AwgVpnService extends VpnService
 
 	private void startTunnel(String json, int gen)
 	{
+		String issued = null;
 		try
 		{
+			profileJson = json;
 			JSONObject p = new JSONObject(json);
+			long expires = 0;
 			String name = p.optString("name", "AmneziaWG");
 			sendInternal("connecting", false, null);
+			if (p.has("voidly_region"))
+			{
+				JSONObject fresh = VoidlyClient.issue(p.getString("voidly_region"));
+				issued = fresh.getString("voidly_session");
+				expires = fresh.getLong("voidly_expires");
+				p = fresh;
+			}
 			InetAddress endpoint = InetAddress.getByName(p.getString("host"));
 			String endpointIp = endpoint instanceof Inet6Address ? stripScope(endpoint.getHostAddress()) : endpoint.getHostAddress();
 			String uapi = AwgConfig.toUapi(p, endpointIp);
@@ -330,9 +349,13 @@ public class AwgVpnService extends VpnService
 			{
 				if (gen != generation)
 				{
+					VoidlyClient.revoke(issued);
 					return;
 				}
 				closeTunnel();
+				session = issued;
+				expiresAt = expires;
+				issued = null;
 				Builder builder = new Builder();
 				configureBuilder(builder, p, name);
 				ParcelFileDescriptor pfd = builder.establish();
@@ -382,6 +405,7 @@ public class AwgVpnService extends VpnService
 		catch (Throwable t)
 		{
 			Log.e(TAG, "start failed", t);
+			VoidlyClient.revoke(issued);
 			if (gen != generation)
 			{
 				return;
@@ -498,6 +522,9 @@ public class AwgVpnService extends VpnService
 				Log.e(TAG, "turn off failed", t);
 			}
 		}
+		expiresAt = 0;
+		VoidlyClient.revoke(session);
+		session = null;
 	}
 
 	private void sendInternal(String phase, boolean updateState, String error)
@@ -531,7 +558,7 @@ public class AwgVpnService extends VpnService
 	{
 		if (Build.VERSION.SDK_INT >= 26)
 		{
-			NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "AmneziaWG VPN", NotificationManager.IMPORTANCE_LOW);
+			NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "WireGuard VPN", NotificationManager.IMPORTANCE_LOW);
 			channel.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
 			channel.setShowBadge(false);
 			getSystemService(NotificationManager.class).createNotificationChannel(channel);

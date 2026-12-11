@@ -265,7 +265,7 @@ public class AwgProfileListFragment extends Fragment
 		getFree = new Button(context);
 		getFree.setText(R.string.awg_get_server);
 		UiStyle.fetchButton(getFree);
-		getFree.setOnClickListener(v -> fetchFree());
+		getFree.setOnClickListener(v -> chooseSource());
 		LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
 		lp.topMargin = pad;
 		empty.addView(getFree, lp);
@@ -281,7 +281,7 @@ fab.setIconResource(R.drawable.ic_add);
 fab.setIconTint(android.content.res.ColorStateList.valueOf(Color.parseColor("#04210F")));
 fab.setTextColor(Color.parseColor("#04210F"));
 fab.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#4ADE80")));
-fab.setOnClickListener(v -> fetchFree());
+fab.setOnClickListener(v -> chooseSource());
 
 		FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
 		flp.gravity = Gravity.BOTTOM | Gravity.END;
@@ -632,7 +632,121 @@ fab.setOnClickListener(v -> fetchFree());
 
 	public void fetchFreePublic()
 	{
-		fetchFree();
+		chooseSource();
+	}
+
+	private void chooseSource()
+	{
+		if (fetching)
+		{
+			return;
+		}
+		new AlertDialog.Builder(requireActivity())
+			.setTitle(R.string.awg_get_server)
+			.setItems(new CharSequence[]{getString(R.string.source_amnezia), getString(R.string.source_wireguard)}, (d, which) -> {
+				if (which == 0)
+				{
+					fetchFree();
+				}
+				else
+				{
+					loadRegions();
+				}
+			})
+			.show();
+	}
+
+	private void loadRegions()
+	{
+		setBusy(true);
+		toast(Str.get(R.string.wg_loading_regions));
+		executor.execute(() -> {
+			try
+			{
+				final List<VoidlyClient.Region> regions = VoidlyClient.regions();
+				final Activity a = getActivity();
+				if (a != null)
+				{
+					a.runOnUiThread(() -> showRegions(regions));
+				}
+			}
+			catch (Exception e)
+			{
+				toast(Str.get(R.string.awg_failed, e.getMessage()));
+			}
+			setBusy(false);
+		});
+	}
+
+	private void showRegions(final List<VoidlyClient.Region> regions)
+	{
+		if (!isAdded())
+		{
+			return;
+		}
+		if (regions.isEmpty())
+		{
+			toast(Str.get(R.string.wg_no_regions));
+			return;
+		}
+		CharSequence[] labels = new CharSequence[regions.size()];
+		for (int i = 0; i < labels.length; i++)
+		{
+			labels[i] = regions.get(i).label;
+		}
+		new AlertDialog.Builder(requireActivity())
+			.setTitle(R.string.wg_choose_region)
+			.setItems(labels, (d, which) -> addWireGuard(regions.get(which)))
+			.setNegativeButton(android.R.string.cancel, null)
+			.show();
+	}
+
+	private void addWireGuard(final VoidlyClient.Region region)
+	{
+		setBusy(true);
+		toast(Str.get(R.string.awg_requesting));
+		executor.execute(() -> {
+			try
+			{
+				final JSONObject p = VoidlyClient.issue(region.id);
+				VoidlyClient.revoke(p.optString("voidly_session"));
+				p.remove("voidly_session");
+				p.remove("voidly_expires");
+				final String country = AwgGeo.lookup(p.optString("host"));
+				final Activity a = getActivity();
+				if (a != null)
+				{
+					a.runOnUiThread(() -> {
+						try
+						{
+							int index = 1;
+							for (JSONObject existing : profiles)
+							{
+								if (country.equals(existing.optString("country")))
+								{
+									index++;
+								}
+							}
+							p.put("name", region.label);
+							AwgGeo.applyCountry(p, country, index);
+							p.put("name", p.optString("name") + " · Voidly");
+							profiles.add(p);
+							persist();
+							Toast.makeText(a, R.string.awg_server_added, Toast.LENGTH_SHORT).show();
+						}
+						catch (Exception e)
+						{
+							Toast.makeText(a, e.getMessage(), Toast.LENGTH_LONG).show();
+						}
+					});
+				}
+			}
+			catch (Exception e)
+			{
+				toast(Str.get(R.string.awg_failed, e.getMessage()));
+			}
+			setBusy(false);
+		});
 	}
 
 	private void setBusy(final boolean busy)
