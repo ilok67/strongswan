@@ -187,21 +187,14 @@ public final class VoidlyClient
 	}
 
 	private static long parseTime(String value) throws Exception
-	{
-		try
-		{
-			return java.time.Instant.parse(value).toEpochMilli();
-		}
-		catch (NoClassDefFoundError | Exception ignored)
-		{
-		}
-		String cleaned = value
-			.replaceAll("\\.\\d+", "")
-			.replaceAll("Z$", "");
-		SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
-		format.setTimeZone(TimeZone.getTimeZone("UTC"));
-		return format.parse(cleaned).getTime();
-	}
+{
+	String cleaned = value
+		.replaceAll("\\.\\d+", "")
+		.replaceAll("Z$", "");
+	SimpleDateFormat format = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US);
+	format.setTimeZone(TimeZone.getTimeZone("UTC"));
+	return format.parse(cleaned).getTime();
+}
 
 	private static String removePrivateKeyLines(String config)
 	{
