@@ -106,7 +106,7 @@ public class MainActivity extends AppCompatActivity implements OnVpnProfileSelec
         TabLayout tabs = findViewById(R.id.tabs);
 tabs.addTab(tabs.newTab().setText("IKEv2"));
 tabs.addTab(tabs.newTab().setText("sing-box"));
-tabs.addTab(tabs.newTab().setText("AmneziaWG"));
+tabs.addTab(tabs.newTab().setText("WireGuard"));
 if (savedInstanceState == null)
 {
 	getSupportFragmentManager().beginTransaction()
