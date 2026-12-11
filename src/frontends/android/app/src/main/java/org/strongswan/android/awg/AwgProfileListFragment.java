@@ -44,6 +44,7 @@ import org.strongswan.android.R;
 import org.strongswan.android.ui.widget.UiStyle;
 import org.strongswan.android.utils.Str;
 
+import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -660,15 +661,48 @@ fab.setOnClickListener(v -> chooseSource());
 	{
 		setBusy(true);
 		toast(Str.get(R.string.wg_loading_regions));
+		final HashSet<String> existing = new HashSet<String>();
+		for (JSONObject p : profiles)
+		{
+			existing.add(p.optString("voidly_region"));
+		}
 		executor.execute(() -> {
+			int added = 0;
+			int failed = 0;
+			String error = "";
 			try
 			{
-				final List<VoidlyClient.Region> regions = VoidlyClient.regions();
-				final Activity a = getActivity();
-				if (a != null)
+				for (VoidlyClient.Region region : VoidlyClient.regions())
 				{
-					a.runOnUiThread(() -> showRegions(regions));
+					if (Thread.currentThread().isInterrupted() || getActivity() == null)
+					{
+						break;
+					}
+					if (existing.contains(region.id))
+					{
+						continue;
+					}
+					try
+					{
+						addWireGuard(region, issueWithRetry(region.id));
+						added++;
+						Thread.sleep(1000);
+					}
+					catch (InterruptedException e)
+					{
+						break;
+					}
+					catch (Exception e)
+					{
+						failed++;
+						error = String.valueOf(e.getMessage());
+						if (Str.get(R.string.wg_rate_limit).equals(error))
+						{
+							break;
+						}
+					}
 				}
+				toast(Str.get(R.string.wg_result, added, failed) + (error.isEmpty() ? "" : "\n" + error));
 			}
 			catch (Exception e)
 			{
@@ -678,74 +712,61 @@ fab.setOnClickListener(v -> chooseSource());
 		});
 	}
 
-	private void showRegions(final List<VoidlyClient.Region> regions)
+	private JSONObject issueWithRetry(String regionId) throws Exception
 	{
-		if (!isAdded())
+		for (int attempt = 0; ; attempt++)
 		{
-			return;
-		}
-		if (regions.isEmpty())
-		{
-			toast(Str.get(R.string.wg_no_regions));
-			return;
-		}
-		CharSequence[] labels = new CharSequence[regions.size()];
-		for (int i = 0; i < labels.length; i++)
-		{
-			labels[i] = regions.get(i).label;
-		}
-		new AlertDialog.Builder(requireActivity())
-			.setTitle(R.string.wg_choose_region)
-			.setItems(labels, (d, which) -> addWireGuard(regions.get(which)))
-			.setNegativeButton(android.R.string.cancel, null)
-			.show();
-	}
-
-	private void addWireGuard(final VoidlyClient.Region region)
-	{
-		setBusy(true);
-		toast(Str.get(R.string.awg_requesting));
-		executor.execute(() -> {
 			try
 			{
-				final JSONObject p = VoidlyClient.issue(region.id);
-				VoidlyClient.revoke(p.optString("voidly_session"));
-				p.remove("voidly_session");
-				p.remove("voidly_expires");
-				final String country = AwgGeo.lookup(p.optString("host"));
-				final Activity a = getActivity();
-				if (a != null)
+				return VoidlyClient.issue(regionId);
+			}
+			catch (java.io.IOException e)
+			{
+				if (attempt >= 2 || !Str.get(R.string.wg_rate_limit).equals(e.getMessage()))
 				{
-					a.runOnUiThread(() -> {
-						try
-						{
-							int index = 1;
-							for (JSONObject existing : profiles)
-							{
-								if (country.equals(existing.optString("country")))
-								{
-									index++;
-								}
-							}
-							p.put("name", region.label);
-							AwgGeo.applyCountry(p, country, index);
-							p.put("name", p.optString("name") + " · Voidly");
-							profiles.add(p);
-							persist();
-							Toast.makeText(a, R.string.awg_server_added, Toast.LENGTH_SHORT).show();
-						}
-						catch (Exception e)
-						{
-							Toast.makeText(a, e.getMessage(), Toast.LENGTH_LONG).show();
-						}
-					});
+					throw e;
 				}
+				Thread.sleep(15000);
+			}
+		}
+	}
+
+	private void addWireGuard(final VoidlyClient.Region region, final JSONObject p)
+	{
+		VoidlyClient.revoke(p.optString("voidly_session"));
+		p.remove("voidly_session");
+		p.remove("voidly_expires");
+		final String country = AwgGeo.lookup(p.optString("host"));
+		final Activity a = getActivity();
+		if (a == null)
+		{
+			return;
+		}
+		a.runOnUiThread(() -> {
+			if (!isAdded())
+			{
+				return;
+			}
+			try
+			{
+				int index = 1;
+				for (JSONObject other : profiles)
+				{
+					if (country.equals(other.optString("country")))
+					{
+						index++;
+					}
+				}
+				p.put("name", region.label);
+				AwgGeo.applyCountry(p, country, index);
+				p.put("name", p.optString("name") + " · Voidly");
+				profiles.add(p);
+				persist();
 			}
 			catch (Exception e)
 			{
-				toast(Str.get(R.string.awg_failed, e.getMessage()));
+				toast(e.getMessage());
 			}
-			setBusy(false);
 		});
 	}
 
