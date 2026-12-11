@@ -371,7 +371,7 @@
     <string name="help_s2_title">The three protocols</string>
     <string name="help_s2_body">• IKEv2: a fast, stable classic VPN that works well on most networks.\n• sing-box: a flexible engine that supports links such as VLESS, VMess, Trojan and Shadowsocks, with options like TLS, Reality and different transports. A good choice on filtered networks.\n• AmneziaWG: WireGuard with traffic obfuscation, very fast and light. Useful where plain WireGuard is blocked.\n• WireGuard: the standard protocol, fast and light, but some networks block it.</string>
     <string name="help_s3_title">Getting servers</string>
-    <string name="help_s3_body">• IKEv2: on its tab tap Get server. A small floating window opens to pick a country, then Get or Cancel , Note: Get api may be filtered.\n• sing-box: on its tab tap Get server. The fixed API is used directly, Turn On a Vpn to Get.\n• WireGuard: on its tab tap Get server. If a captcha appears, type the characters from the image and confirm, need a vpn to get server\n• A flag and the country name are added next to each WireGuard server automatically. this Api give you one server as your ip, so use difrent ips for more configs.\n• You can also edit a profile by hand later with the edit button on its card.\n• In the WireGuard tab, Get server offers two sources. WireGuard: pick a country, no captcha. Each connection uses a new short session that is renewed automatically.</string>
+    <string name="help_s3_body">• IKEv2: on its tab tap Get server. A small floating window opens to pick a country, then Get or Cancel , Note: Get api may be filtered.\n• sing-box: on its tab tap Get server. The fixed API is used directly, Turn On a Vpn to Get.\n• WireGuard: on its tab tap Get server. If a captcha appears, type the characters from the image and confirm, need a vpn to get server\n• A flag and the country name are added next to each WireGuard server automatically. this Api give you one server as your ip, so use difrent ips for more configs.\n• You can also edit a profile by hand later with the edit button on its card.\n• In the WireGuard tab, Get server offers two sources. WireGuard: all countries are added at once, no captcha. Each connection uses a new short session that is renewed automatically.</string>
     <string name="help_s4_title">Ping and cleanup</string>
     <string name="help_s4_body">• The ping button at the top tests every server in the current tab. The fastest ones move to the top.\n• Disconnect before pinging, otherwise the result is not reliable.\n• Menu, Delete servers without ping removes the servers that did not answer. You can choose IKEv2, sing-box or WireGuard. Run a ping first.\n• WireGuard uses a normal ICMP ping. A few servers block it but still work, so check before deleting them.</string>
     <string name="help_s5_title">Card buttons</string>
@@ -409,11 +409,10 @@
 
 
     <string name="source_amnezia">AmneziaWG (captcha)</string>
-    <string name="source_wireguard">WireGuard (pick a country)</string>
+    <string name="source_wireguard">WireGuard (all countries)</string>
     <string name="wg_loading_regions">Loading countries…</string>
-    <string name="wg_choose_region">Choose a country</string>
     <string name="wg_no_regions">No server available right now</string>
-    <string name="wg_renewing">Session expired, getting a new one…</string>
     <string name="wg_rate_limit">Too many requests, wait a moment and try again</string>
     <string name="wg_unavailable">This country has no server right now</string>
+    <string name="wg_result">Added: %1$d, failed: %2$d</string>
 </resources>
