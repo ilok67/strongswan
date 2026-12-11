@@ -44,7 +44,6 @@ import org.strongswan.android.R;
 import org.strongswan.android.ui.widget.UiStyle;
 import org.strongswan.android.utils.Str;
 
-import java.util.HashSet;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -266,7 +265,7 @@ public class AwgProfileListFragment extends Fragment
 		getFree = new Button(context);
 		getFree.setText(R.string.awg_get_server);
 		UiStyle.fetchButton(getFree);
-		getFree.setOnClickListener(v -> chooseSource());
+		getFree.setOnClickListener(v -> fetchFree());
 		LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
 		lp.topMargin = pad;
 		empty.addView(getFree, lp);
@@ -282,7 +281,7 @@ fab.setIconResource(R.drawable.ic_add);
 fab.setIconTint(android.content.res.ColorStateList.valueOf(Color.parseColor("#04210F")));
 fab.setTextColor(Color.parseColor("#04210F"));
 fab.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#4ADE80")));
-fab.setOnClickListener(v -> chooseSource());
+fab.setOnClickListener(v -> fetchFree());
 
 		FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
 		flp.gravity = Gravity.BOTTOM | Gravity.END;
@@ -633,141 +632,7 @@ fab.setOnClickListener(v -> chooseSource());
 
 	public void fetchFreePublic()
 	{
-		chooseSource();
-	}
-
-	private void chooseSource()
-	{
-		if (fetching)
-		{
-			return;
-		}
-		new AlertDialog.Builder(requireActivity())
-			.setTitle(R.string.awg_get_server)
-			.setItems(new CharSequence[]{getString(R.string.source_amnezia), getString(R.string.source_wireguard)}, (d, which) -> {
-				if (which == 0)
-				{
-					fetchFree();
-				}
-				else
-				{
-					loadRegions();
-				}
-			})
-			.show();
-	}
-
-	private void loadRegions()
-	{
-		setBusy(true);
-		toast(Str.get(R.string.wg_loading_regions));
-		final HashSet<String> existing = new HashSet<String>();
-		for (JSONObject p : profiles)
-		{
-			existing.add(p.optString("voidly_region"));
-		}
-		executor.execute(() -> {
-			int added = 0;
-			int failed = 0;
-			String error = "";
-			try
-			{
-				for (VoidlyClient.Region region : VoidlyClient.regions())
-				{
-					if (Thread.currentThread().isInterrupted() || getActivity() == null)
-					{
-						break;
-					}
-					if (existing.contains(region.id))
-					{
-						continue;
-					}
-					try
-					{
-						addWireGuard(region, issueWithRetry(region.id));
-						added++;
-						Thread.sleep(1000);
-					}
-					catch (InterruptedException e)
-					{
-						break;
-					}
-					catch (Exception e)
-					{
-						failed++;
-						error = String.valueOf(e.getMessage());
-						if (Str.get(R.string.wg_rate_limit).equals(error))
-						{
-							break;
-						}
-					}
-				}
-				toast(Str.get(R.string.wg_result, added, failed) + (error.isEmpty() ? "" : "\n" + error));
-			}
-			catch (Exception e)
-			{
-				toast(Str.get(R.string.awg_failed, e.getMessage()));
-			}
-			setBusy(false);
-		});
-	}
-
-	private JSONObject issueWithRetry(String regionId) throws Exception
-	{
-		for (int attempt = 0; ; attempt++)
-		{
-			try
-			{
-				return VoidlyClient.issue(regionId);
-			}
-			catch (java.io.IOException e)
-			{
-				if (attempt >= 2 || !Str.get(R.string.wg_rate_limit).equals(e.getMessage()))
-				{
-					throw e;
-				}
-				Thread.sleep(15000);
-			}
-		}
-	}
-
-	private void addWireGuard(final VoidlyClient.Region region, final JSONObject p)
-	{
-		VoidlyClient.revoke(p.optString("voidly_session"));
-		p.remove("voidly_session");
-		p.remove("voidly_expires");
-		final String country = AwgGeo.lookup(p.optString("host"));
-		final Activity a = getActivity();
-		if (a == null)
-		{
-			return;
-		}
-		a.runOnUiThread(() -> {
-			if (!isAdded())
-			{
-				return;
-			}
-			try
-			{
-				int index = 1;
-				for (JSONObject other : profiles)
-				{
-					if (country.equals(other.optString("country")))
-					{
-						index++;
-					}
-				}
-				p.put("name", region.label);
-				AwgGeo.applyCountry(p, country, index);
-				p.put("name", p.optString("name") + " · Voidly");
-				profiles.add(p);
-				persist();
-			}
-			catch (Exception e)
-			{
-				toast(e.getMessage());
-			}
-		});
+		fetchFree();
 	}
 
 	private void setBusy(final boolean busy)

@@ -109,7 +109,7 @@ public class AwgProfileAdapter extends ArrayAdapter<JSONObject>
 		}
 
 		TextView detail = view.findViewById(R.id.profile_item_managed);
-		detail.setText(p.has("Jc") ? "AmneziaWG" : "WireGuard");
+		detail.setText("AmneziaWG");
 		detail.setVisibility(View.VISIBLE);
 
 		TextView gateway = view.findViewById(R.id.profile_item_gateway);
