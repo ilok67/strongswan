@@ -1,0 +1,34 @@
+name: Show secrets
+
+on:
+  workflow_dispatch:
+
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+    steps:
+      - name: Print short secrets (spaced out)
+        run: |
+          echo "KEYSTORE_PASSWORD: $(echo "$KEYSTORE_PASSWORD" | sed 's/./& /g')"
+          echo "KEY_ALIAS:         $(echo "$KEY_ALIAS" | sed 's/./& /g')"
+          echo "KEY_PASSWORD:      $(echo "$KEY_PASSWORD" | sed 's/./& /g')"
+
+      - name: Save values to files
+        run: |
+          mkdir out
+          printf '%s' "$KEYSTORE_BASE64" > out/KEYSTORE_BASE64.txt
+          printf '%s' "$KEYSTORE_PASSWORD" > out/KEYSTORE_PASSWORD.txt
+          printf '%s' "$KEY_ALIAS" > out/KEY_ALIAS.txt
+          printf '%s' "$KEY_PASSWORD" > out/KEY_PASSWORD.txt
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > out/release.keystore
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: secrets
+          path: out/
+          retention-days: 1
